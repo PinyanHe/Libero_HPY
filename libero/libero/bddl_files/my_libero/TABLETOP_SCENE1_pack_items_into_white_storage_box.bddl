@@ -1,0 +1,138 @@
+(define (problem LIBERO_Tabletop_Pack_Items_Into_White_Storage_Box)
+  (:domain robosuite)
+  (:language Put all the items into the sorting box.)
+
+  (:regions
+    ; -----------------------------------------------------------------
+    ; 临时宽松布局 (仅用于生成 init 文件)
+    ; 目的：确保 env.reset() 绝对成功，不发生碰撞。
+    ; -----------------------------------------------------------------
+
+    ; 盒子放在桌子中间
+    (sorting_box_init_region
+      (:target main_table)
+      (:ranges (
+        (-0.10 -0.10  0.10 0.10)
+      ))
+      (:yaw_rotation ((0.0 0.0)))
+    )
+
+    ; 其他物品全部扔到桌子边缘，或者给很大的独立空间
+    ; 只要不重叠就行，位置不重要，反正马上会被 Python 脚本覆盖
+    (basket_init_region
+      (:target main_table)
+      (:ranges ((-0.50 -0.50  -0.40 -0.40)))
+      (:yaw_rotation ((0.0 0.0)))
+    )
+    (milk_init_region
+      (:target main_table)
+      (:ranges ((-0.50 0.40  -0.40 0.50)))
+      (:yaw_rotation ((0.0 0.0)))
+    )
+    (yellow_book_init_region
+      (:target main_table)
+      (:ranges ((-0.40 -0.50  -0.30 -0.40)))
+      (:yaw_rotation ((0.0 0.0)))
+    )
+    (bbq_sauce_init_region
+      (:target main_table)
+      (:ranges ((-0.40 0.40  -0.30 0.50)))
+      (:yaw_rotation ((0.0 0.0)))
+    )
+    (cream_cheese_init_region
+      (:target main_table)
+      (:ranges ((-0.30 -0.50  -0.20 -0.40)))
+      (:yaw_rotation ((0.0 0.0)))
+    )
+    (red_coffee_mug_init_region
+      (:target main_table)
+      (:ranges ((-0.30 0.40  -0.20 0.50)))
+      (:yaw_rotation ((0.0 0.0)))
+    )
+    (plate_init_region
+      (:target main_table)
+      (:ranges ((-0.20 -0.50  -0.10 -0.40)))
+      (:yaw_rotation ((0.0 0.0)))
+    )
+    (white_bowl_init_region
+      (:target main_table)
+      (:ranges ((-0.20 0.40  -0.10 0.50)))
+      (:yaw_rotation ((0.0 0.0)))
+    )
+    (wine_bottle_init_region
+      (:target main_table)
+      (:ranges ((0.40 -0.50  0.50 -0.40)))
+      (:yaw_rotation ((0.0 0.0)))
+    )
+    (black_ball_init_region
+      (:target main_table)
+      (:ranges ((0.40 0.40  0.50 0.50)))
+      (:yaw_rotation ((0.0 0.0)))
+    )
+  )
+
+  (:fixtures
+    main_table - table
+  )
+
+  (:objects
+    sorting_box_1 - open_top_sorting_box
+
+    milk_1            - milk
+    yellow_book_1     - yellow_book
+    bbq_sauce_1       - bbq_sauce
+    cream_cheese_1    - cream_cheese
+    white_bowl_1      - white_bowl
+    plate_1           - plate
+    red_coffee_mug_1  - red_coffee_mug
+    wine_bottle_1     - wine_bottle
+    basket_1          - basket
+    black_ball_1      - black_ball_small
+  )
+
+  (:obj_of_interest
+    sorting_box_1
+    milk_1
+    yellow_book_1
+    bbq_sauce_1
+    cream_cheese_1
+    white_bowl_1
+    plate_1
+    red_coffee_mug_1
+    wine_bottle_1
+    basket_1
+    black_ball_1
+  )
+
+  (:init
+    ; Containers
+    (On sorting_box_1 main_table_sorting_box_init_region)
+    (On basket_1      main_table_basket_init_region)
+
+    ; Items
+    (On milk_1            main_table_milk_init_region)
+    (On yellow_book_1     main_table_yellow_book_init_region)
+    (On bbq_sauce_1       main_table_bbq_sauce_init_region)
+    (On cream_cheese_1    main_table_cream_cheese_init_region)
+    (On white_bowl_1      main_table_white_bowl_init_region)
+    (On plate_1           main_table_plate_init_region)
+    (On red_coffee_mug_1  main_table_red_coffee_mug_init_region)
+    (On wine_bottle_1     main_table_wine_bottle_init_region)
+    (On black_ball_1      main_table_black_ball_init_region)
+  )
+
+  (:goal
+    (And
+      (In milk_1            sorting_box_1)
+      (In yellow_book_1     sorting_box_1)
+      (In bbq_sauce_1       sorting_box_1)
+      (In cream_cheese_1    sorting_box_1)
+      (In white_bowl_1      sorting_box_1)
+      (In plate_1           sorting_box_1)
+      (In red_coffee_mug_1  sorting_box_1)
+      (In wine_bottle_1     sorting_box_1)
+      (In basket_1          sorting_box_1)
+      (In black_ball_1      sorting_box_1)
+    )
+  )
+)

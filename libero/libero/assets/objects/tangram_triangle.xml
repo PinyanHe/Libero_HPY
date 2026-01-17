@@ -1,0 +1,17 @@
+<mujoco model="tangram_triangle">
+  <asset>
+    <mesh name="triangle_mesh" file="../meshes/tangram_triangle.stl" scale="1 1 1"/>
+  </asset>
+  <worldbody>
+    <body>
+      <geom name="g0" type="mesh" mesh="triangle_mesh" 
+            rgba="0.2 0.8 0.8 1" 
+            density="600"
+            friction="0.5 0.005 0.0001"
+            solimp="0.998 0.998 0.001" solref="0.001 1"
+      />
+      <site name="default_site" pos="0.015 0.015 0.0075" size="0.002" rgba="1 0 0 0"/>
+      <joint name="joint0" type="free"/>
+    </body>
+  </worldbody>
+</mujoco>

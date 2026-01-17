@@ -1,0 +1,33 @@
+<mujoco model="bottle_cap">
+  <compiler angle="radian" coordinate="local" inertiafromgeom="true" />
+
+  <default>
+    <geom
+      contype="1" conaffinity="1"
+      friction="1.5 0.005 0.0001"
+      solref="0.02 1"
+      solimp="0.9 0.95 0.001"
+      density="900"
+      rgba="0.95 0.3 0.3 1"
+    />
+  </default>
+
+  <worldbody>
+    <body name="object" pos="0 0 0">
+      <!-- 让它变成“自由物体” -->
+      <joint name="cap_free" type="free" damping="0.1" />
+
+      <!-- 外形：圆柱（半径略大于瓶口） -->
+      <geom name="cap_shell" type="cylinder" size="0.024 0.018" pos="0 0 0.018" />
+
+      <!-- 用一个小“内凹”几何近似（纯碰撞上没法真正凹进去，这里用两个几何叠加做个效果）
+           如果你后面换成 mesh，这段可以删掉 -->
+      <geom name="cap_inner" type="cylinder" size="0.020 0.012" pos="0 0 0.012" rgba="0.9 0.2 0.2 1" />
+
+      <!-- 抓取点：盖子顶部中心 -->
+      <site name="grasp_site" pos="0 0 0.040" size="0.004" rgba="0.2 1 0.2 1" />
+      <!-- 底部参考点：对齐瓶口用 -->
+      <site name="bottom_site" pos="0 0 0.002" size="0.004" rgba="0.2 0.6 1 1" />
+    </body>
+  </worldbody>
+</mujoco>

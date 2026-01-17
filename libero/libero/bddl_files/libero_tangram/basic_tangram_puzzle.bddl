@@ -1,0 +1,71 @@
+(define (problem LIBERO_Tangram_Puzzle)
+  (:domain robosuite)
+  (:language Place all tangram blocks flat into the board.)
+
+  (:regions
+    ; ------------------------------------------------------------
+    ; 1. 积木的初始区域 (Init regions)
+    ; 定义在桌子的一侧，让它们散开
+    ; ------------------------------------------------------------
+    (block_sq_init_region
+      (:target main_table)
+      (:ranges ((-0.20 -0.20  -0.10 -0.10))) ; 桌子左侧
+      (:yaw_rotation ((0 6.28))) ; 随机旋转
+    )
+    (block_tri1_init_region
+      (:target main_table)
+      (:ranges ((-0.20 -0.35  -0.10 -0.25)))
+      (:yaw_rotation ((0 6.28)))
+    )
+    (block_tri2_init_region
+      (:target main_table)
+      (:ranges ((-0.20 -0.05  -0.10 0.05)))
+      (:yaw_rotation ((0 6.28)))
+    )
+
+    ; ------------------------------------------------------------
+    ; 2. 底板的初始区域 (Board Init)
+    ; 放在桌子正中央或稍偏右
+    ; ------------------------------------------------------------
+    (board_init_region
+      (:target main_table)
+      (:ranges ((0.05 -0.10  0.15 0.10))) ; 桌子右侧
+      (:yaw_rotation ((0 0))) ; 不旋转，固定方向方便拼图
+    )
+  )
+
+  (:fixtures
+    main_table - table
+  )
+
+  (:objects
+    ; 对应 custom_generated_objects.py 里的类名
+    puzzle_board - tangram_board
+    block_sq - tangram_square
+    block_tri1 - tangram_triangle
+    block_tri2 - tangram_triangle
+  )
+
+  (:obj_of_interest
+    block_sq
+    block_tri1
+    block_tri2
+    puzzle_board
+  )
+
+  (:init
+    (On puzzle_board main_table_board_init_region)
+    (On block_sq main_table_block_sq_init_region)
+    (On block_tri1 main_table_block_tri1_init_region)
+    (On block_tri2 main_table_block_tri2_init_region)
+  )
+
+  (:goal
+    ; 这里只是形式上的，核心逻辑我们由 Python 接管
+    (And
+      (On block_sq puzzle_board)
+      (On block_tri1 puzzle_board)
+      (On block_tri2 puzzle_board)
+    )
+  )
+)

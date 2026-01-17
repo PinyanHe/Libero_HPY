@@ -1,0 +1,144 @@
+(define (problem LIBERO_Tabletop_Color_Sort_Blocks_Into_Two_Boxes)
+  (:domain robosuite)
+  (:language Put all objects into the box.)
+
+  (:regions
+    ; ----------------------------
+    ; Box init regions (MUST fit 22cm x 22cm boxes)
+    ; Format: (xmin ymin xmax ymax)
+    ; ----------------------------
+    (left_box_init_region
+      (:target main_table)
+      (:ranges (
+          (-0.38  0.10  -0.12  0.36)   ; 26cm x 26cm
+        )
+      )
+      (:yaw_rotation ((0.0 0.0)))
+    )
+
+    ; ----------------------------
+    ; 10 object init regions (one per object)
+    ; Keep them near the robot (negative y) and separated.
+    ; ----------------------------
+
+    ; Red
+    (red_box_small_init_region
+      (:target main_table)
+      (:ranges ((-0.34 -0.12  -0.26 -0.04)))
+    )
+    (red_box_large_init_region
+      (:target main_table)
+      (:ranges ((-0.24 -0.12  -0.16 -0.04)))
+    )
+    (red_cyl_small_init_region
+      (:target main_table)
+      (:ranges ((-0.14 -0.12  -0.08 -0.04)))
+    )
+    (red_cyl_large_init_region
+      (:target main_table)
+      (:ranges ((-0.06 -0.12   0.00 -0.04)))
+    )
+    ; Big plate needs a wide region (> 12cm x 8cm, with margin)
+    (red_plate_large_init_region
+      (:target main_table)
+      (:ranges ((0.04 -0.20   0.26 -0.04)))  ; 22cm x 16cm
+    )
+
+    ; Black
+    (black_box_small_init_region
+      (:target main_table)
+      (:ranges ((-0.34 -0.30  -0.26 -0.22)))
+    )
+    (black_box_large_init_region
+      (:target main_table)
+      (:ranges ((-0.24 -0.30  -0.16 -0.22)))
+    )
+    (black_ball_small_init_region
+      (:target main_table)
+      (:ranges ((-0.14 -0.30  -0.08 -0.22)))
+    )
+    (black_ball_large_init_region
+      (:target main_table)
+      (:ranges ((-0.06 -0.30   0.00 -0.22)))
+    )
+    ; Big capsule: give it a roomy region
+    (black_capsule_large_init_region
+      (:target main_table)
+      (:ranges ((0.04 -0.34   0.24 -0.18)))  ; 20cm x 16cm
+    )
+
+    ; ----------------------------
+    ; contain regions
+    ; ----------------------------
+    (contain_region (:target left_box_1))
+  )
+
+
+  (:fixtures
+    main_table - table
+  )
+
+  (:objects
+    left_box_1 - open_top_sorting_box
+
+    ; ----------------------------
+    ; Red objects
+    ; ----------------------------
+    red_box_small      - small_red_wood_block
+    red_box_large      - large_red_wood_block
+    red_cyl_small      - red_cylinder_small
+    red_cyl_large      - red_cylinder_big
+    red_plate_large    - red_flat_plate_big
+
+    ; ----------------------------
+    ; Black objects
+    ; ----------------------------
+    black_box_small      - small_black_wood_block 
+    black_box_large      - large_black_wood_block
+    black_ball_small     - black_ball_small
+    black_ball_large     - black_ball_big
+    black_capsule_large  - black_capsule_big
+  )
+
+  (:obj_of_interest
+    left_box_1
+    red_box_small
+    black_box_small
+  )
+
+  (:init
+    (On left_box_1  main_table_left_box_init_region)
+
+    ; Red
+    (On red_box_small    main_table_red_box_small_init_region)
+    (On red_box_large    main_table_red_box_large_init_region)
+    (On red_cyl_small    main_table_red_cyl_small_init_region)
+    (On red_cyl_large    main_table_red_cyl_large_init_region)
+    (On red_plate_large  main_table_red_plate_large_init_region)
+
+    ; Black
+    (On black_box_small      main_table_black_box_small_init_region)
+    (On black_box_large      main_table_black_box_large_init_region)
+    (On black_ball_small     main_table_black_ball_small_init_region)
+    (On black_ball_large     main_table_black_ball_large_init_region)
+    (On black_capsule_large  main_table_black_capsule_large_init_region)
+  )
+
+
+  (:goal
+    (And
+      ; all objects -> left box
+      (In red_box_small        left_box_1_contain_region)
+      (In red_box_large        left_box_1_contain_region)
+      (In red_cyl_small        left_box_1_contain_region)
+      (In red_cyl_large        left_box_1_contain_region)
+      (In red_plate_large      left_box_1_contain_region)
+
+      (In black_box_small        left_box_1_contain_region)
+      (In black_box_large        left_box_1_contain_region)
+      (In black_ball_small       left_box_1_contain_region)
+      (In black_ball_large       left_box_1_contain_region)
+      (In black_capsule_large    left_box_1_contain_region)
+    )
+  )
+)

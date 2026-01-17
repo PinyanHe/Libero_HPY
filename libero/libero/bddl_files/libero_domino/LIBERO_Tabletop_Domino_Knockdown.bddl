@@ -1,0 +1,144 @@
+(define (problem LIBERO_Tabletop_Domino_Knockdown)
+  (:domain robosuite)
+  (:language Place the red dominoes into the target slots to knock down the black dominoes.)
+
+  (:regions
+    ; ------------------------------------------------------------
+    ; Init regions for 6 red dominoes (near robot, separated with gaps)
+    ; ------------------------------------------------------------
+    (red_domino_1_init_region
+      (:target main_table)
+      (:ranges ((-0.39 0.27  -0.29 0.37)))
+      (:yaw_rotation ((1.5705 1.5705)))
+    )
+    (red_domino_2_init_region
+      (:target main_table)
+      (:ranges ((-0.29 0.27  -0.19 0.37)))
+      (:yaw_rotation ((1.5705 1.5705)))
+    )
+    (red_domino_3_init_region
+      (:target main_table)
+      (:ranges ((-0.19 0.27  -0.09 0.37)))
+      (:yaw_rotation ((1.5705 1.5705)))
+    )
+    (red_domino_4_init_region
+      (:target main_table)
+      (:ranges ((-0.09 0.27  0.01 0.37)))
+      (:yaw_rotation ((1.5705 1.5705)))
+    )
+    (red_domino_5_init_region
+      (:target main_table)
+      (:ranges ((0.01 0.27  0.11 0.37)))
+      (:yaw_rotation ((1.5705 1.5705)))
+    )
+    (red_domino_6_init_region
+      (:target main_table)
+      (:ranges ((0.11 0.27  0.21 0.37)))
+      (:yaw_rotation ((1.5705 1.5705)))
+    )
+
+    ; ------------------------------------------------------------
+    ; Init regions for 4 black dominoes (keep as-is)
+    ; ------------------------------------------------------------
+    (black_domino_1_init_region
+      (:target main_table)
+      (:ranges ((-0.35 -0.5  -0.22 -0.45)))
+      (:yaw_rotation ((1.5705 1.571)))
+    )
+    (black_domino_2_init_region
+      (:target main_table)
+      (:ranges ((-0.35 -0.095  -0.22 -0.04)))
+      (:yaw_rotation ((1.5705 1.571)))
+    )
+    (black_domino_3_init_region
+      (:target main_table)
+      (:ranges ((0.015 0.14  0.11 0.23)))
+      (:yaw_rotation ((0.0 0.0)))
+    )
+    (black_domino_4_init_region
+      (:target main_table)
+      (:ranges ((0.22 -0.12  0.35 -0.02)))
+      (:yaw_rotation ((1.5705 1.571)))
+    )
+
+    ; ------------------------------------------------------------
+    ; Goal regions for 6 red dominoes (UPDATED)
+    ; Wide enough to be feasible (>= ~0.10m span)
+    ; ------------------------------------------------------------
+    (red_domino_1_goal_region
+      (:target main_table)
+      (:ranges ((0.11 0.15   0.19 0.23)))     ; near black_domino_3 (x 0.015~0.11, y 0.14~0.23)
+      (:yaw_rotation ((-3.14 3.14)))
+    )
+
+    (red_domino_2_goal_region
+      (:target main_table)
+      (:ranges ((-0.09 0.04  -0.01 0.12)))    ; connector from black3 toward black2
+      (:yaw_rotation ((-3.14 3.14)))
+    )
+
+    (red_domino_3_goal_region
+      (:target main_table)
+      (:ranges ((-0.21 -0.11  -0.13 -0.03)))  ; just to the right of black_domino_2 (x -0.35~-0.22, y -0.095~-0.04)
+      (:yaw_rotation ((-3.14 3.14)))
+    )
+
+    (red_domino_4_goal_region
+      (:target main_table)
+      (:ranges ((0.12 -0.11   0.20 -0.03)))   ; left of black_domino_4 (x 0.22~0.35, y -0.12~-0.02)
+      (:yaw_rotation ((-3.14 3.14)))
+    )
+
+    (red_domino_5_goal_region
+      (:target main_table)
+      (:ranges ((-0.29 -0.28  -0.21 -0.20)))  ; connector from black2 down toward black1
+      (:yaw_rotation ((-3.14 3.14)))
+    )
+
+    (red_domino_6_goal_region
+      (:target main_table)
+      (:ranges ((-0.21 -0.51  -0.13 -0.44)))  ; just to the right of black_domino_1 (x -0.35~-0.22, y -0.50~-0.45)
+      (:yaw_rotation ((-3.14 3.14)))
+    )
+
+  )
+
+  (:fixtures
+    main_table - table
+  )
+
+  (:objects
+    red_domino_1 red_domino_2 red_domino_3 red_domino_4 red_domino_5 red_domino_6 - large_red_wood_block
+    black_domino_1 black_domino_2 black_domino_3 black_domino_4 - large_black_wood_block
+  )
+
+  (:obj_of_interest
+    red_domino_1
+    black_domino_1
+  )
+
+  (:init
+    (On red_domino_1 main_table_red_domino_1_init_region)
+    (On red_domino_2 main_table_red_domino_2_init_region)
+    (On red_domino_3 main_table_red_domino_3_init_region)
+    (On red_domino_4 main_table_red_domino_4_init_region)
+    (On red_domino_5 main_table_red_domino_5_init_region)
+    (On red_domino_6 main_table_red_domino_6_init_region)
+
+    (On black_domino_1 main_table_black_domino_1_init_region)
+    (On black_domino_2 main_table_black_domino_2_init_region)
+    (On black_domino_3 main_table_black_domino_3_init_region)
+    (On black_domino_4 main_table_black_domino_4_init_region)
+  )
+
+  (:goal
+    (And
+      (On red_domino_1 main_table_red_domino_1_goal_region)
+      (On red_domino_2 main_table_red_domino_2_goal_region)
+      (On red_domino_3 main_table_red_domino_3_goal_region)
+      (On red_domino_4 main_table_red_domino_4_goal_region)
+      (On red_domino_5 main_table_red_domino_5_goal_region)
+      (On red_domino_6 main_table_red_domino_6_goal_region)
+    )
+  )
+)
