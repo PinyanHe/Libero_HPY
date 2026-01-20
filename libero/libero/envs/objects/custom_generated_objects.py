@@ -43,59 +43,206 @@ def _ensure_props_and_rotation(obj):
     # LIBERO placement initializer expects these attributes for movable objects
     obj.rotation = (0.0, 2 * np.pi)
     obj.rotation_axis = "z"
-
 @register_object
 class TangramTriangle(MujocoXMLObject):
     """
-    七巧板：三角形积木
+    七巧板：三角形积木（mesh XML）
+    - 兼容 robosuite 不同版本的 subtree 查找逻辑：我们自己返回 <body name="main">
     """
     category_name = "tangram_triangle"
 
-    def __init__(
-        self,
-        name: str = "tangram_triangle",
-        fname: str = None, 
-        **kwargs,
-    ):
-        # --- 保持之前的路径查找逻辑不变 ---
+    def __init__(self, name: str = "tangram_triangle", **kwargs):
         current_dir = os.path.dirname(os.path.abspath(__file__))
-        libero_root = os.path.dirname(os.path.dirname(current_dir))
-        xml_path = os.path.join(libero_root, "assets", "objects", "tangram_triangle.xml")
+        libero_root = os.path.dirname(os.path.dirname(current_dir))  # .../libero/libero
+        self._xml_path = os.path.join(libero_root, "assets", "objects", "tangram_triangle.xml")
+
+        if not os.path.exists(self._xml_path):
+            raise FileNotFoundError(f"[TangramTriangle] 找不到 XML: {self._xml_path}")
+        print("[DEBUG TangramTriangle] xml_path =", self._xml_path)
+        print("[DEBUG TangramTriangle] exists =", os.path.exists(self._xml_path))
+
+        super().__init__(name=name, fname=self._xml_path, **kwargs)
         
-        if not os.path.exists(xml_path):
-            raise FileNotFoundError(f"找不到文件: {xml_path}")
 
-        super().__init__(
-            name=name,
-            fname=xml_path,
-            **kwargs
-        )
         _ensure_props_and_rotation(self)
-        self.rotation = (0.0, 2 * np.pi) 
-        self.rotation_axis = "z"
 
-    # === 【新增】强制覆盖父类的查找逻辑 ===
     def _get_object_subtree(self):
         """
-        手动从 XML 树中抓取 root body，绕过父类可能存在的 bug。
+        robosuite 默认实现有时会找不到 body，导致 NoneType.attrib。
+        我们在这里显式从 self.tree 找 worldbody/body 并返回。
         """
-        # 1. 尝试找到 worldbody
+        # self.tree 是 robosuite 内部解析出的 Element
         worldbody = self.tree.find("worldbody")
         if worldbody is None:
-            raise ValueError("TangramTriangle XML 错误: 找不到 <worldbody> 标签！")
-        
-        # 2. 尝试找到 body
+            # 打印出 root 的孩子，方便 debug
+            children = [c.tag for c in list(self.tree)]
+            raise ValueError(
+                f"[TangramTriangle] XML 解析不到 <worldbody>，"
+                f"xml={self._xml_path}, root_children={children}"
+            )
+
         body = worldbody.find("body")
         if body is None:
-            # 备用方案：有时候 xml 解析会把第一个子节点当做 body，即使它不叫 body (极少见)
-            # 或者文件里确实没有 body
             bodies = list(worldbody.findall("body"))
             if len(bodies) > 0:
                 body = bodies[0]
             else:
-                raise ValueError("TangramTriangle XML 错误: <worldbody> 里面是空的！")
+                wb_children = [c.tag for c in list(worldbody)]
+                raise ValueError(
+                    f"[TangramTriangle] <worldbody> 下没有 <body>，"
+                    f"xml={self._xml_path}, worldbody_children={wb_children}"
+                )
 
+        # 强制命名 main（即使 xml 里没写也补上）
+        body.attrib["name"] = "main"
         return body
+
+
+@register_object
+class TangramSquare(BoxObject):
+    category_name = "tangram_square"
+
+    def __init__(
+        self,
+        name: str = "tangram_square",
+        half_size: Tuple[float, float, float] = (0.025, 0.025, 0.0075),
+        rgba: Tuple[float, float, float, float] = (0.5, 0.8, 0.2, 1.0),
+        density: float = 300.0,
+        friction: Tuple[float, float, float] = (0.5, 0.005, 0.0001),
+        **kwargs,
+    ):
+        super().__init__(name=name, size=half_size, rgba=rgba, density=density, friction=friction, **kwargs)
+        _ensure_props_and_rotation(self)
+
+
+@register_object
+class OpenTopSortingBox(CompositeObject):
+    category_name = "open_top_sorting_box"
+
+    def __init__(
+        self,
+        name: str = "open_top_sorting_box",
+        outer_half_size: Tuple[float, float, float] = (0.14, 0.14, 0.1),
+        wall_thickness: float = 0.006,
+        floor_thickness: float = 0.006,
+        rgba: Tuple[float, float, float, float] = (0.95, 0.95, 0.95, 1.0),
+        density: float = 1600.0,
+        friction: Tuple[float, float, float] = (25.0, 0.005, 0.0001),
+        **kwargs,
+    ):
+        ox, oy, oz = outer_half_size
+        tw = wall_thickness
+        tf = floor_thickness
+
+        if tw <= 0 or tf <= 0:
+            raise ValueError("wall_thickness and floor_thickness must be positive.")
+        if ox <= 2 * tw or oy <= 2 * tw or oz <= tf:
+            raise ValueError("Box is too small for the given thickness parameters.")
+
+        geom_types = ["box"] * 5
+        geom_names = ["bottom", "wall_x_pos", "wall_x_neg", "wall_y_pos", "wall_y_neg"]
+
+        bottom_size = (ox, oy, tf)
+        wall_x_size = (tw, oy, oz - tf)
+        wall_y_size = (ox - tw, tw, oz - tf)
+        geom_sizes = [bottom_size, wall_x_size, wall_x_size, wall_y_size, wall_y_size]
+
+        bottom_pos_z = -oz + tf
+        wall_pos_z = tf
+        geom_locations = [
+            (0.0, 0.0, bottom_pos_z),
+            (ox - tw, 0.0, wall_pos_z),
+            (-(ox - tw), 0.0, wall_pos_z),
+            (0.0, oy - tw, wall_pos_z),
+            (0.0, -(oy - tw), wall_pos_z),
+        ]
+        geom_rgbas = [rgba] * 5
+
+        inner_hx = ox - 2 * tw
+        inner_hy = oy - 2 * tw
+        inner_hz = oz - tf
+        eps = 0.002
+        contain_size = (
+            max(inner_hx - eps, 0.001),
+            max(inner_hy - eps, 0.001),
+            max(inner_hz - eps, 0.001),
+        )
+        contain_pos = (0.0, 0.0, tf)
+
+        sites = [
+            dict(
+                name="contain_region",
+                type="box",
+                pos=contain_pos,
+                quat=(1.0, 0.0, 0.0, 0.0),
+                size=contain_size,
+                rgba=(0.0, 1.0, 0.0, 0.0),
+            )
+        ]
+
+        super().__init__(
+            name=name,
+            total_size=(ox, oy, oz),
+            geom_types=geom_types,
+            geom_sizes=geom_sizes,
+            geom_locations=geom_locations,
+            geom_names=geom_names,
+            geom_rgbas=geom_rgbas,
+            rgba=rgba,
+            density=density,
+            geom_frictions=[friction] * 5,
+            sites=sites,
+            locations_relative_to_center=True,
+            joints="default",
+            **kwargs,
+        )
+
+        self.rotation = (0.0, 0.0)
+        self.rotation_axis = "z"
+
+        if not hasattr(self, "object_properties") or self.object_properties is None:
+            self.object_properties = {}
+        self.object_properties.setdefault("vis_site_names", {})
+
+        # For LIBERO site discovery
+        obj = self.get_obj()
+        if obj.tag == "mujoco":
+            wb = obj.find("worldbody")
+            self.worldbody = wb if wb is not None else obj
+        elif obj.tag == "body":
+            wb = ET.Element("worldbody")
+            wb.append(obj)
+            self.worldbody = wb
+        else:
+            self.worldbody = obj
+
+
+@register_object
+class TangramBoard(OpenTopSortingBox):
+    category_name = "tangram_board"
+
+    def __init__(
+        self,
+        name: str = "tangram_board",
+        outer_half_size: Tuple[float, float, float] = (0.06, 0.035, 0.006),
+        wall_thickness: float = 0.005,
+        floor_thickness: float = 0.002,
+        rgba: Tuple[float, float, float, float] = (0.8, 0.6, 0.4, 1.0),
+        **kwargs,
+    ):
+        super().__init__(
+            name=name,
+            outer_half_size=outer_half_size,
+            wall_thickness=wall_thickness,
+            floor_thickness=floor_thickness,
+            rgba=rgba,
+            **kwargs,
+        )
+        if not hasattr(self, "object_properties") or self.object_properties is None:
+            self.object_properties = {}
+        self.object_properties.setdefault("vis_site_names", {})
+
+
 # ----------------------------
 # Boxes (2 sizes x 2 colors)
 # ----------------------------
@@ -399,186 +546,3 @@ class BlackCapsuleSmall(CapsuleObject):
             **kwargs,
         )
         _ensure_props_and_rotation(self)
-
-@register_object
-class TangramSquare(BoxObject):
-    """
-    七巧板：正方形积木
-    """
-    category_name = "tangram_square"
-
-    def __init__(
-        self,
-        name: str = "tangram_square",
-        # 假设正方形边长 5cm (半长 2.5cm)，厚度 1.5cm (半高 0.75cm)
-        half_size: Tuple[float, float, float] = (0.025, 0.025, 0.0075),
-        rgba: Tuple[float, float, float, float] = (0.5, 0.8, 0.2, 1.0), # 绿色
-        density: float = 300.0,
-        friction: Tuple[float, float, float] = (0.5, 0.005, 0.0001),
-        **kwargs,
-    ):
-        super().__init__(name=name, size=half_size, rgba=rgba, density=density, friction=friction, **kwargs)
-        _ensure_props_and_rotation(self)
-
-# ----------------------------
-# Open-top box container (generated)
-# ----------------------------
-
-@register_object
-class OpenTopSortingBox(CompositeObject):
-    """
-    A plain open-top box (no internal partitions), built from 5 box geoms:
-    - bottom slab
-    - 4 side walls
-    plus a 'contain_region' site (type=box) covering the inner cavity.
-
-    BDDL usage:
-      (contain_region (:target sorting_box_1))
-    then you can use:
-      (In ... sorting_box_1_contain_region)
-
-    NOTE:
-      Keep site name "contain_region" so LIBERO can auto-generate "<instance>_contain_region".
-    """
-
-    category_name = "open_top_sorting_box"
-
-    def __init__(
-        self,
-        name: str = "open_top_sorting_box",
-        # outer half sizes (meters): (0.11,0.11,0.05) => 22cm x 22cm x 10cm
-        outer_half_size: Tuple[float, float, float] = (0.14, 0.14, 0.1),
-        wall_thickness: float = 0.006,
-        floor_thickness: float = 0.006,
-        rgba: Tuple[float, float, float, float] = (0.95, 0.95, 0.95, 1.0),
-        density: float = 1600.0,
-        # Make it "hard to push away" on table
-        friction: Tuple[float, float, float] = (25.0, 0.005, 0.0001),
-        **kwargs,
-    ):
-        ox, oy, oz = outer_half_size
-        tw = wall_thickness
-        tf = floor_thickness
-
-        # Sanity checks
-        if tw <= 0 or tf <= 0:
-            raise ValueError("wall_thickness and floor_thickness must be positive.")
-        if ox <= 2 * tw or oy <= 2 * tw or oz <= tf:
-            raise ValueError("Box is too small for the given thickness parameters.")
-
-        # Build 5 geoms: bottom + 4 walls
-        geom_types = ["box"] * 5
-        geom_names = ["bottom", "wall_x_pos", "wall_x_neg", "wall_y_pos", "wall_y_neg"]
-
-        # Each geom size is half-size
-        bottom_size = (ox, oy, tf)
-        wall_x_size = (tw, oy, oz - tf)
-        wall_y_size = (ox - tw, tw, oz - tf)
-
-        geom_sizes = [bottom_size, wall_x_size, wall_x_size, wall_y_size, wall_y_size]
-
-        # Positions: root at center of outer bounding box
-        bottom_pos_z = -oz + tf
-        wall_pos_z = tf
-
-        geom_locations = [
-            (0.0, 0.0, bottom_pos_z),
-            (ox - tw, 0.0, wall_pos_z),
-            (-(ox - tw), 0.0, wall_pos_z),
-            (0.0, oy - tw, wall_pos_z),
-            (0.0, -(oy - tw), wall_pos_z),
-        ]
-
-        geom_rgbas = [rgba] * 5
-
-        # Inner cavity (for contain_region)
-        inner_hx = ox - 2 * tw
-        inner_hy = oy - 2 * tw
-        inner_hz = oz - tf
-
-        eps = 0.002
-        contain_size = (
-            max(inner_hx - eps, 0.001),
-            max(inner_hy - eps, 0.001),
-            max(inner_hz - eps, 0.001),
-        )
-        contain_pos = (0.0, 0.0, tf)
-
-        sites = [
-            dict(
-                name="contain_region",
-                type="box",
-                pos=contain_pos,
-                quat=(1.0, 0.0, 0.0, 0.0),
-                size=contain_size,
-                rgba=(0.0, 1.0, 0.0, 0.0),
-            )
-        ]
-
-        super().__init__(
-            name=name,
-            total_size=(ox, oy, oz),
-            geom_types=geom_types,
-            geom_sizes=geom_sizes,
-            geom_locations=geom_locations,
-            geom_names=geom_names,
-            geom_rgbas=geom_rgbas,
-            rgba=rgba,
-            density=density,
-            geom_frictions=[friction] * 5,
-            sites=sites,
-            locations_relative_to_center=True,
-            joints="default",
-            **kwargs,
-        )
-
-        # For placement initializer compatibility
-        self.rotation = (0.0, 0.0)
-        self.rotation_axis = "z"
-
-        if not hasattr(self, "object_properties") or self.object_properties is None:
-            self.object_properties = {}
-        self.object_properties.setdefault("vis_site_names", {})
-
-        # ---- Make LIBERO site discovery work (expects obj.worldbody.find("body") ...) ----
-        obj = self.get_obj()
-
-        if obj.tag == "mujoco":
-            wb = obj.find("worldbody")
-            self.worldbody = wb if wb is not None else obj
-        elif obj.tag == "body":
-            wb = ET.Element("worldbody")
-            wb.append(obj)
-            self.worldbody = wb
-        else:
-            self.worldbody = obj
-
-@register_object
-class TangramBoard(OpenTopSortingBox):
-    """
-    七巧板底盘：一个非常浅的盒子
-    假设内部空间需要容纳：10cm x 5cm 的拼图区域
-    """
-    category_name = "tangram_board"
-
-    def __init__(
-        self,
-        name: str = "tangram_board",
-        # 外部尺寸：长 12cm，宽 7cm，高 1.2cm (半高 0.006)
-        outer_half_size: Tuple[float, float, float] = (0.06, 0.035, 0.006), 
-        wall_thickness: float = 0.005, # 5mm 墙壁
-        floor_thickness: float = 0.002, # 2mm 底板
-        rgba: Tuple[float, float, float, float] = (0.8, 0.6, 0.4, 1.0), # 木头色
-        **kwargs,
-    ):
-        super().__init__(
-            name=name, 
-            outer_half_size=outer_half_size, 
-            wall_thickness=wall_thickness, 
-            floor_thickness=floor_thickness, 
-            rgba=rgba, 
-            **kwargs
-        )
-        # 确保它也有 properties
-        if not hasattr(self, "object_properties") or self.object_properties is None:
-            self.object_properties = {}

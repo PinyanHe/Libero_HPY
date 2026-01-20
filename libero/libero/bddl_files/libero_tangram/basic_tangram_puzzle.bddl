@@ -14,12 +14,12 @@
     )
     (block_tri1_init_region
       (:target main_table)
-      (:ranges ((-0.20 -0.35  -0.10 -0.25)))
+      (:ranges ((-0.10 -0.20  0.00 -0.10)))
       (:yaw_rotation ((0 6.28)))
     )
     (block_tri2_init_region
       (:target main_table)
-      (:ranges ((-0.20 -0.05  -0.10 0.05)))
+      (:ranges ((-0.30 -0.20  -0.20 -0.10)))
       (:yaw_rotation ((0 6.28)))
     )
 
@@ -29,7 +29,7 @@
     ; ------------------------------------------------------------
     (board_init_region
       (:target main_table)
-      (:ranges ((0.05 -0.10  0.15 0.10))) ; 桌子右侧
+      (:ranges ((-0.25 0.05  -0.05 0.25))) ; 桌子右侧
       (:yaw_rotation ((0 0))) ; 不旋转，固定方向方便拼图
     )
   )
@@ -42,8 +42,7 @@
     ; 对应 custom_generated_objects.py 里的类名
     puzzle_board - tangram_board
     block_sq - tangram_square
-    block_tri1 - tangram_triangle
-    block_tri2 - tangram_triangle
+    block_tri1 block_tri2 - tangram_triangle
   )
 
   (:obj_of_interest

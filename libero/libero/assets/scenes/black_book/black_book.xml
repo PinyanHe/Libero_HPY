@@ -2,7 +2,7 @@
   <asset>
   <texture file="black_book_texture.png" name="tex-black_book" type="2d" />
   <material name="black_book" reflectance="0.5" texrepeat="1 1" texture="tex-black_book" texuniform="false" />
-  <mesh file="visual/black_book_vis.msh" name="black_book_vis" scale="1.0 1.0 1.0" /><mesh file="collision/black_book_ch.stl" name="black_book_coll" scale="1.0 1.0 1.0" /></asset>
+  <mesh file="visual/black_book_vis.msh" name="black_book_vis" scale="50.0 50.0 50.0" /><mesh file="collision/black_book_ch.stl" name="black_book_coll" scale="1.0 1.0 1.0" /></asset>
   <worldbody>
     <body>
       <body name="object">

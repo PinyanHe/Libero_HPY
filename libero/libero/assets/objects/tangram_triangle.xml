@@ -2,16 +2,40 @@
   <asset>
     <mesh name="triangle_mesh" file="../meshes/tangram_triangle.stl" scale="1 1 1"/>
   </asset>
+
   <worldbody>
-    <body>
-      <geom name="g0" type="mesh" mesh="triangle_mesh" 
-            rgba="0.2 0.8 0.8 1" 
-            density="600"
-            friction="0.5 0.005 0.0001"
-            solimp="0.998 0.998 0.001" solref="0.001 1"
-      />
-      <site name="default_site" pos="0.015 0.015 0.0075" size="0.002" rgba="1 0 0 0"/>
+    <body name="main">
       <joint name="joint0" type="free"/>
+
+      <!-- ✅ 稳定性关键：显式惯量，避免 mjMINVAL -->
+      <inertial pos="0 0 0" mass="0.05" diaginertia="2e-6 2e-6 2e-6"/>
+
+      <!-- ✅ 稳定性关键：参与动力学的碰撞盒（可透明） -->
+      <geom name="collision_box"
+            type="box"
+            size="0.012 0.012 0.0075"
+            pos="0 0 0"
+            rgba="0 0 0 0"
+            contype="1"
+            conaffinity="1"
+      />
+
+      <!-- mesh 外观 -->
+      <geom name="g0"
+            type="mesh"
+            mesh="triangle_mesh"
+            pos="-0.0166667 -0.0166667 -0.0075"
+            rgba="0.2 0.8 0.8 1"
+            friction="0.5 0.005 0.0001"
+            solimp="0.998 0.998 0.001"
+            solref="0.001 1"
+            group="1"
+      />
+
+      <site name="horizontal_radius_site" pos="0.03 0 0" size="0.001" rgba="0 0 0 0"/>
+      <site name="bottom_site" pos="0 0 -0.0075" size="0.002" rgba="0 0 0 0"/>
+      <site name="top_site"    pos="0 0  0.0075" size="0.002" rgba="0 0 0 0"/>
+      <site name="object_site" pos="0 0 0" size="0.002" rgba="0 0 0 0"/>
     </body>
   </worldbody>
 </mujoco>
