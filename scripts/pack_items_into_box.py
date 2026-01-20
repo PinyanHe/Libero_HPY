@@ -28,75 +28,6 @@ import libero.libero.envs.bddl_utils as BDDLUtils
 from libero.libero.envs import *
 from termcolor import colored
 
-def calculate_packing_score(env):
-    """
-    计算收纳质量分数。
-    规则：
-    1. 找到箱子上沿的高度 (Box Center Z + Half Height)。
-    2. 找到所有物品中 Z 坐标最高的那个。
-    3. 如果最高物品 Z <= 箱子上沿，得 100 分。
-    4. 如果超出，每超出 1cm 扣除一定分数（例如 10分）。
-    """
-    # 1. 定义对象名称 (必须与 BDDL/XML 中的名称一致)
-    box_name = "sorting_box_1"
-    # 注意：在 MuJoCo 中，物体的主体 body 通常叫 "物体名_main"
-    box_body_name = f"{box_name}_main"
-    
-    item_names = [
-        "milk_1", "yellow_book_1", "bbq_sauce_1", 
-        "cream_cheese_1", "white_bowl_1", "plate_1", 
-        "red_coffee_mug_1", "wine_bottle_1", "basket_1", "black_ball_1"
-    ]
-    
-    sim = env.sim
-    
-    # 2. 获取箱子信息
-    try:
-        box_id = sim.model.body_name2id(box_body_name)
-        box_pos = sim.data.body_xpos[box_id] # [x, y, z]
-        box_center_z = box_pos[2]
-        # 我们之前定义的盒子半高是 0.06 (全高 12cm)
-        box_top_z = box_center_z + 0.06 
-    except Exception as e:
-        print(f"Warning: Could not find box body '{box_body_name}': {e}")
-        return 0.0
-
-    # 3. 寻找所有物品的最高点
-    max_item_z = -999.0
-    highest_item_name = ""
-
-    for name in item_names:
-        body_name = f"{name}_main"
-        try:
-            bid = sim.model.body_name2id(body_name)
-            pos = sim.data.body_xpos[bid]
-            z = pos[2]
-            
-            # 简单的近似：加上物体自身的半高会更准，但用中心点 Z 也可以
-            # 这里我们假设用中心点 Z 做判定，或者你可以给每个物体加一个 estimated radius
-            # 为了简单，我们暂且用物体中心 Z
-            if z > max_item_z:
-                max_item_z = z
-                highest_item_name = name
-        except:
-            pass # 可能有些物体名字不对，跳过
-
-    # 4. 计算分数
-    # 超出高度 (Overshoot)
-    overshoot = max_item_z - box_top_z
-    
-    if overshoot <= 0:
-        # 完美收纳：所有物品中心都在箱口以下
-        score = 100.0
-        print(f"\n[Scoring] Perfect! All items below rim. (Highest: {highest_item_name})")
-    else:
-        # 扣分制：每超出 1cm (0.01m) 扣 20 分，最低 0 分
-        penalty = (overshoot / 0.01) * 20.0
-        score = max(0.0, 100.0 - penalty)
-        print(f"\n[Scoring] Penalty! {highest_item_name} is {overshoot*100:.2f}cm above rim. Score: {score:.1f}")
-
-    return score
-
 
 def collect_human_trajectory(
     env, device, arm, env_configuration, problem_info, remove_directory=[], init_states=None, demo_index=0
@@ -121,6 +52,31 @@ def collect_human_trajectory(
             # <--- 修改点 3: 强制加载初始状态 --->
             if init_states is not None:
                 # 循环使用状态 (防止演示数量 > 50)
+                # 只在第一个 demo 打印一次，避免刷屏
+                if demo_index == 0:
+                    print("\n[DEBUG init-file]")
+                    print("type(init_states):", type(init_states))
+                    try:
+                        print("len(init_states):", len(init_states))
+                    except Exception as e:
+                        print("init_states has no len():", e)
+
+                    s0 = init_states[0]
+                    print("type(init_states[0]):", type(s0))
+                    print("shape(init_states[0]):", getattr(s0, "shape", None))
+
+                    mujoco_state = env.sim.get_state().flatten()
+                    print("expected mujoco state shape:", mujoco_state.shape)
+                    print("[END DEBUG]\n")
+
+                state = init_states[demo_index % len(init_states)]
+
+                if isinstance(state, torch.Tensor):
+                    state = state.cpu().numpy()
+
+                env.sim.set_state_from_flattened(state)
+                env.sim.forward()
+                print(f"  -> Forced init state from file (idx {demo_index})")
                 state = init_states[demo_index % len(init_states)]
                 
                 # 如果是 Tensor 转 numpy
@@ -182,10 +138,6 @@ def collect_human_trajectory(
         # state machine to check for having a success for 10 consecutive timesteps
         if env._check_success():
             if task_completion_hold_count > 0:
-                # 在判定为成功的一瞬间（或者倒数几帧），打印分数给操作者看
-                if task_completion_hold_count == 10: # 只在第一次检测到成功时打印
-                    current_score = calculate_packing_score(env)
-                    print(colored(f" >>> Current Packing Score: {current_score:.2f} <<< ", "yellow", attrs=["bold"]))
                 task_completion_hold_count -= 1  # latched state, decrement count
             else:
                 task_completion_hold_count = 10  # reset count on first success timestep
